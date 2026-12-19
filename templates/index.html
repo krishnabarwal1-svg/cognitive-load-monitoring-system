@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cognitive Load Monitoring System</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+          rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+<div class="bg-grid"></div>
+<div class="orb one"></div>
+<div class="orb two"></div>
+
+<div class="overlay" id="overlay">
+    <div class="overlay-box">
+        <div class="scanner"><span>🧠</span></div>
+        <h3>Analyzing your readings</h3>
+        <p id="overlayMsg">Reading sensor values…</p>
+    </div>
+</div>
+
+<div class="container">
+
+    <header class="topbar">
+        <div class="brand">
+            <div class="brand-mark">🧠</div>
+            COGNITIVE AI / MONITOR
+        </div>
+        <div class="top-actions">
+            <button class="toggle" id="liveToggle" type="button" title="Reload readings every 5 seconds">
+                <span class="switch"></span> Live refresh
+            </button>
+            {% if readings_available %}
+            <div class="status"><span class="dot"></span> SENSORS ONLINE</div>
+            {% else %}
+            <div class="status off"><span class="dot"></span> NO SIGNAL</div>
+            {% endif %}
+        </div>
+    </header>
+
+    <section class="hero">
+        <div>
+            <div class="eyebrow">Physiological Monitoring</div>
+            <h1>Understand your <span>mental load.</span></h1>
+            <p class="description">
+                Monitor physiological readings from connected sensors
+                and use AI to explore possible stress indicators and
+                practical ways to manage them.
+            </p>
+        </div>
+
+        <div class="ecg-wrap" aria-hidden="true">
+            <canvas id="ecg"></canvas>
+            <div class="ecg-tag">Heart signal</div>
+            <div class="ecg-bpm"><span id="ecgBpm">--</span><small>BPM</small></div>
+        </div>
+    </section>
+
+    <div class="section-heading">
+        <h2>Current Sensor Readings</h2>
+        <span class="refresh-info" id="refreshInfo">Live refresh is off</span>
+    </div>
+
+    {% if readings_available %}
+
+    <section class="grid">
+
+        <article class="card gsr" data-metric="gsr" data-value="{{ data.gsr }}" data-min="0" data-max="4095">
+            <div class="card-head">
+                <div class="icon">〰</div>
+                <div class="card-label">Galvanic Skin Response</div>
+            </div>
+            <div class="card-body">
+                <div>
+                    <div class="value" data-value="{{ data.gsr }}">{{ data.gsr }}</div>
+                    <div class="unit">GSR sensor reading</div>
+                </div>
+                <svg class="ring" viewBox="0 0 100 100">
+                    <circle class="ring-bg" cx="50" cy="50" r="42"/>
+                    <circle class="ring-fg" cx="50" cy="50" r="42"/>
+                </svg>
+            </div>
+            <span class="chip"></span>
+            <div class="spark-wrap">
+                <div class="spark-title"><span>Trend</span><span class="spark-count"></span></div>
+                <canvas class="spark"></canvas>
+            </div>
+        </article>
+
+        <article class="card temperature" data-metric="temperature" data-value="{{ data.temperature }}" data-min="20" data-max="42">
+            <div class="card-head">
+                <div class="icon">♨</div>
+                <div class="card-label">Temperature</div>
+            </div>
+            <div class="card-body">
+                <div>
+                    <div class="value" data-value="{{ data.temperature }}" data-suffix="°">{{ data.temperature }}°</div>
+                    <div class="unit">Degrees Celsius</div>
+                </div>
+                <svg class="ring" viewBox="0 0 100 100">
+                    <circle class="ring-bg" cx="50" cy="50" r="42"/>
+                    <circle class="ring-fg" cx="50" cy="50" r="42"/>
+                </svg>
+            </div>
+            <span class="chip"></span>
+            <div class="spark-wrap">
+                <div class="spark-title"><span>Trend</span><span class="spark-count"></span></div>
+                <canvas class="spark"></canvas>
+            </div>
+        </article>
+
+        <article class="card heart" data-metric="heart" data-value="{{ data.bpm }}" data-min="40" data-max="180">
+            <div class="card-head">
+                <div class="icon">♡</div>
+                <div class="card-label">Heart Rate</div>
+            </div>
+            <div class="card-body">
+                <div>
+                    <div class="value" data-value="{{ data.bpm }}">{{ data.bpm }}</div>
+                    <div class="unit">Beats per minute (BPM)</div>
+                </div>
+                <svg class="ring" viewBox="0 0 100 100">
+                    <circle class="ring-bg" cx="50" cy="50" r="42"/>
+                    <circle class="ring-fg" cx="50" cy="50" r="42"/>
+                </svg>
+            </div>
+            <span class="chip"></span>
+            <div class="spark-wrap">
+                <div class="spark-title"><span>Trend</span><span class="spark-count"></span></div>
+                <canvas class="spark"></canvas>
+            </div>
+        </article>
+
+    </section>
+
+    {% else %}
+
+    <div class="error">
+        <strong>Sensor data unavailable.</strong><br>
+        {{ error or "Check your Firebase node and sensor field names." }}
+    </div>
+
+    {% endif %}
+
+    <section class="analysis">
+        <div>
+            <h2>AI Stress Analysis</h2>
+            <p>
+                Generate a report with possible stress indicators,
+                sensor interpretation and practical recommendations.
+            </p>
+        </div>
+
+        <a class="button {% if not readings_available %}disabled{% endif %}"
+           id="analyzeBtn"
+           href="{{ url_for('result') }}"
+           {% if not readings_available %}aria-disabled="true"{% endif %}>
+            Analyze Readings →
+        </a>
+    </section>
+
+    <div class="notice">
+        <strong>Important:</strong>
+        These readings cannot directly measure mental stress.
+        AI-generated results are experimental estimates, not diagnoses.
+    </div>
+
+    <footer>
+        Cognitive Load Monitoring System<br>
+        ESP32 · Firebase Realtime Database · Google Gemini
+    </footer>
+
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var CIRC = 263.9;
+
+  function decimals(str) { var m = String(str).match(/\.(\d+)/); return m ? m[1].length : 0; }
+
+  function countUp(el) {
+    var raw = el.dataset.value, target = parseFloat(raw);
+    if (!isFinite(target) || reduce) return;
+    var d = decimals(raw), start = null, dur = 1200, suffix = el.dataset.suffix || "";
+    function step(ts) {
+      if (!start) start = ts;
+      var p = Math.min((ts - start) / dur, 1), e = 1 - Math.pow(1 - p, 3);
+      el.textContent = (target * e).toFixed(d) + suffix;
+      if (p < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  function ring(el) {
+    var v = parseFloat(el.dataset.value), min = parseFloat(el.dataset.min), max = parseFloat(el.dataset.max);
+    var fg = $(".ring-fg", el);
+    if (!fg || !isFinite(v)) return;
+    var pct = Math.max(0.03, Math.min(1, (v - min) / (max - min)));
+    setTimeout(function () { fg.style.strokeDashoffset = CIRC * (1 - pct); }, 150);
+  }
+
+  function spark(canvas, values, color) {
+    var dpr = window.devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.clientHeight;
+    canvas.width = w * dpr; canvas.height = h * dpr;
+    var c = canvas.getContext("2d");
+    c.scale(dpr, dpr); c.clearRect(0, 0, w, h);
+    if (values.length < 2) {
+      c.fillStyle = "rgba(143,163,196,.6)"; c.font = "11px Inter, sans-serif";
+      c.fillText("Collecting readings… turn on Live refresh", 0, h / 2 + 4);
+      return;
+    }
+    var min = Math.min.apply(null, values), max = Math.max.apply(null, values);
+    if (max === min) { max += 1; min -= 1; }
+    var pts = values.map(function (v, i) {
+      return [i / (values.length - 1) * (w - 6) + 3, h - 5 - (v - min) / (max - min) * (h - 12)];
+    });
+    var g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, color + "55"); g.addColorStop(1, color + "00");
+    c.beginPath(); c.moveTo(pts[0][0], h);
+    pts.forEach(function (p) { c.lineTo(p[0], p[1]); });
+    c.lineTo(pts[pts.length - 1][0], h); c.closePath(); c.fillStyle = g; c.fill();
+    c.beginPath();
+    pts.forEach(function (p, i) { if (i) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); });
+    c.strokeStyle = color; c.lineWidth = 2; c.lineJoin = "round"; c.shadowColor = color; c.shadowBlur = 6; c.stroke();
+    var last = pts[pts.length - 1];
+    c.beginPath(); c.arc(last[0], last[1], 3.2, 0, 7); c.fillStyle = color; c.fill();
+  }
+
+  function zone(metric, v) {
+    if (!isFinite(v)) return null;
+    if (metric === "heart") {
+      if (v < 50) return ["Low", "warn"];
+      if (v <= 100) return ["Resting range", "ok"];
+      if (v <= 130) return ["Elevated", "warn"];
+      return ["High", "warn"];
+    }
+    if (metric === "temperature") {
+      if (v < 30) return ["Cool", "warn"];
+      if (v <= 37.5) return ["Typical", "ok"];
+      return ["Warm", "warn"];
+    }
+    return null;
+  }
+
+  function gauss(p, c, w, a) { return a * Math.exp(-Math.pow(p - c, 2) / (2 * w * w)); }
+  function ecg(p) {
+    return gauss(p, .18, .025, .14) + gauss(p, .355, .008, -.12) + gauss(p, .375, .009, 1) +
+           gauss(p, .405, .01, -.28) + gauss(p, .62, .045, .3);
+  }
+  function startECG(canvas, bpm) {
+    var c = canvas.getContext("2d"), w, h, dpr = window.devicePixelRatio || 1;
+    function size() {
+      w = canvas.clientWidth; h = canvas.clientHeight;
+      canvas.width = w * dpr; canvas.height = h * dpr; c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    size(); window.addEventListener("resize", size);
+    var beatPx = 230, t0 = performance.now();
+    function yAt(x, shift) {
+      var ph = (((x / beatPx) - shift) % 1 + 1) % 1;
+      return h * .58 - ecg(ph) * h * .38;
+    }
+    function frame(now) {
+      var t = (now - t0) / 1000, shift = t * (bpm / 60);
+      c.clearRect(0, 0, w, h);
+      var sweep = (t * 120) % (w + 120);
+      c.lineWidth = 2.2; c.lineJoin = "round"; c.shadowColor = "#22d3ee";
+      for (var x = 2; x < w; x += 2) {
+        var alpha = x <= sweep ? Math.max(.12, 1 - (sweep - x) / (w * .85)) : .12;
+        c.strokeStyle = "rgba(34,211,238," + alpha.toFixed(2) + ")";
+        c.shadowBlur = (x <= sweep && sweep - x < 40) ? 10 : 0;
+        c.beginPath(); c.moveTo(x - 2, yAt(x - 2, shift)); c.lineTo(x, yAt(x, shift)); c.stroke();
+      }
+      if (!reduce) requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  var cards = $$("[data-metric]");
+  if (cards.length) {
+    var hist = {};
+    try { hist = JSON.parse(localStorage.getItem("clms_hist") || "{}"); } catch (e) {}
+    var colors = { gsr: "#22d3ee", temperature: "#a78bfa", heart: "#fb7185" };
+
+    cards.forEach(function (card) {
+      var m = card.dataset.metric, v = parseFloat(card.dataset.value);
+      if (isFinite(v)) hist[m] = (hist[m] || []).concat(v).slice(-30);
+      var val = $(".value", card); if (val) countUp(val);
+      ring(card);
+      var z = zone(m, v), chip = $(".chip", card);
+      if (chip) {
+        if (z) { chip.textContent = z[0]; chip.className = "chip " + z[1]; }
+        else chip.style.display = "none";
+      }
+      var cv = $(".spark", card); if (cv) spark(cv, hist[m] || [], colors[m]);
+      var cnt = $(".spark-count", card); if (cnt) cnt.textContent = (hist[m] || []).length + " samples";
+    });
+    try { localStorage.setItem("clms_hist", JSON.stringify(hist)); } catch (e) {}
+    window.addEventListener("resize", function () {
+      cards.forEach(function (card) {
+        var cv = $(".spark", card); if (cv) spark(cv, hist[card.dataset.metric] || [], colors[card.dataset.metric]);
+      });
+    });
+
+    var heart = $('[data-metric="heart"]'), bpm = heart ? parseFloat(heart.dataset.value) : NaN;
+    var okBpm = isFinite(bpm) && bpm > 30 && bpm < 220;
+    if (okBpm) { var ic = $(".icon", heart); if (ic) ic.style.setProperty("--beat", (60 / bpm).toFixed(2) + "s"); }
+    var bpmEl = $("#ecgBpm"); if (bpmEl) bpmEl.textContent = okBpm ? Math.round(bpm) : "--";
+    var ecgEl = $("#ecg"); if (ecgEl) startECG(ecgEl, okBpm ? bpm : 60);
+  } else {
+    var e2 = $("#ecg"); if (e2) startECG(e2, 60);
+  }
+
+  var tog = $("#liveToggle");
+  if (tog) {
+    var info = $("#refreshInfo"), INTERVAL = 5, left = INTERVAL, timer = null;
+    function isOn() { try { return localStorage.getItem("clms_auto") === "1"; } catch (e) { return false; } }
+    function paint() {
+      var on = isOn();
+      tog.classList.toggle("on", on);
+      if (info) info.textContent = on ? "Refreshing in " + left + "s" : "Live refresh is off";
+    }
+    function tick() { left--; if (left <= 0) { location.reload(); return; } paint(); }
+    function apply() {
+      clearInterval(timer); left = INTERVAL;
+      if (isOn()) timer = setInterval(tick, 1000);
+      paint();
+    }
+    tog.addEventListener("click", function () {
+      try { localStorage.setItem("clms_auto", isOn() ? "0" : "1"); } catch (e) {}
+      apply();
+    });
+    apply();
+  }
+
+  var cta = $("#analyzeBtn"), ov = $("#overlay");
+  if (cta && ov) {
+    cta.addEventListener("click", function () {
+      if (cta.classList.contains("disabled")) return;
+      ov.classList.add("show");
+      var msgs = ["Reading sensor values…", "Comparing GSR, temperature and heart rate…", "Asking Gemini for interpretation…", "Drafting recommendations…"];
+      var i = 0, p = $("#overlayMsg"); p.textContent = msgs[0];
+      setInterval(function () { i = (i + 1) % msgs.length; p.textContent = msgs[i]; }, 1800);
+    });
+    window.addEventListener("pageshow", function (e) { if (e.persisted) ov.classList.remove("show"); });
+  }
+})();
+</script>
+</body>
+</html>
